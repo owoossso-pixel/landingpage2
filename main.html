@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>juha.today | Juhaworld</title>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --primary-color: #4663EB;
+            --glass-bg: rgba(255, 255, 255, 0.55);
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --text-main: #1d1d1f;
+            --text-sub: #515154;
+        }
+
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+        }
+
+        body {
+            /* 깔끔한 시스템 폰트로 원복 */
+            font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+            background: #f8f9fa;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            color: var(--text-main);
+            position: relative;
+            font-weight: 300;
+        }
+
+        /* --- 창 형태의 로딩 화면 스타일 (반응형 최적화) --- */
+        #loading-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #f8f9fa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.8s ease;
+        }
+
+        .loading-window {
+            width: 90%;
+            max-width: 400px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.05);
+            animation: bobbing 2s infinite ease-in-out;
+            overflow: hidden;
+        }
+
+        .loading-content {
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .loading-char {
+            /* 반응형 폰트 사이즈: 한 줄 유지를 위한 최적화 */
+            font-size: clamp(1rem, 4.5vw, 1.4rem); 
+            margin-bottom: 20px;
+            display: inline-block;
+            position: relative;
+            white-space: nowrap;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        .loading-char::before, .loading-char::after {
+            content: 'ʚ';
+            position: absolute;
+            top: 2px;
+            font-size: 1.2rem;
+            color: var(--primary-color);
+            opacity: 0.6;
+            animation: flap 0.4s infinite alternate;
+        }
+        .loading-char::before { left: -25px; transform: scaleX(-1); }
+        .loading-char::after { right: -25px; }
+
+        .loading-text {
+            font-size: 1.2rem;
+            color: var(--text-sub);
+            margin-top: 10px;
+        }
+
+        @keyframes bobbing {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+        @keyframes flap {
+            from { transform: translateY(0) scaleX(1); }
+            to { transform: translateY(-4px) scaleX(1.1); }
+        }
+
+        /* 애니메이션 배경 Blobs */
+        .bg-blobs {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            filter: blur(80px);
+            overflow: hidden;
+        }
+        .blob {
+            position: absolute;
+            width: 500px; height: 500px;
+            border-radius: 50%;
+            opacity: 0.5;
+            animation: move 25s infinite alternate ease-in-out;
+        }
+        .blob-1 { background: #ffd6e7; top: -10%; left: -10%; }
+        .blob-2 { background: #e2d1f9; bottom: -10%; right: -10%; animation-delay: -5s; }
+        .blob-3 { background: #fff1c1; top: 40%; left: 30%; animation-delay: -10s; }
+
+        @keyframes move {
+            from { transform: translate(0, 0) scale(1); }
+            to { transform: translate(80px, 40px) scale(1.1); }
+        }
+
+        /* 메인 윈도우 */
+        .main-window {
+            width: 90%;
+            max-width: 480px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border: 1px solid var(--glass-border);
+            border-radius: 30px;
+            box-shadow: 0 40px 100px rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-direction: column;
+            animation: windowAppear 1s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 10;
+        }
+
+        .title-bar {
+            padding: 10px 18px;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.03);
+        }
+
+        .traffic-lights { display: flex; gap: 6px; }
+        .light { width: 10px; height: 10px; border-radius: 50%; }
+        .red { background: #ff5f57; }
+        .yellow { background: #ffbd2e; }
+        .green { background: #28c840; }
+
+        .title-bar-text {
+            flex: 1;
+            text-align: center;
+            font-size: 10px;
+            font-weight: 700;
+            color: rgba(0,0,0,0.25);
+            margin-right: 32px;
+        }
+
+        .content {
+            padding: 45px 25px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 프로필 사진 스타일 강화 */
+        .profile-img {
+            width: 95px;
+            height: 95px;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            margin-bottom: 25px;
+            object-fit: cover; /* 사진이 찌그러지지 않게 꽉 채움 */
+            background: #eee;
+        }
+
+        .intro-text h1 {
+            font-size: 1.8rem;
+            font-weight: 500;
+            margin-bottom: 30px;
+            letter-spacing: -0.02em;
+        }
+
+        /* 리스트 버튼 */
+        .links-group {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .link-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.6);
+            padding: 16px 20px;
+            border-radius: 18px;
+            text-decoration: none;
+            color: var(--text-main);
+            font-weight: 400;
+            font-size: 0.95rem;
+            transition: all 0.25s ease;
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+
+        .link-card:hover {
+            background: white;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.04);
+            border-color: var(--primary-color);
+        }
+
+        .link-info { display: flex; align-items: center; gap: 12px; }
+        .link-icon { color: var(--primary-color); width: 18px; }
+
+        /* 알림 메시지 팝업 */
+        .noti-popup {
+            position: fixed;
+            top: 75px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            padding: 15px 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            z-index: 1100;
+            display: none;
+            cursor: pointer;
+            animation: toastIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            text-align: right;
+        }
+
+        .noti-popup.active { display: block; }
+
+        .noti-text {
+            font-size: 0.85rem;
+            line-height: 1.6;
+            color: var(--text-main);
+            font-weight: 400;
+        }
+
+        /* 알림 버튼과 레드 닷 */
+        .notification-btn {
+            position: fixed; top: 20px; right: 20px;
+            background: white; padding: 10px; border-radius: 12px;
+            cursor: pointer; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+        }
+        .notification-btn::after {
+            content: '';
+            position: absolute;
+            top: 8px; right: 8px;
+            width: 7px; height: 7px;
+            background-color: #ff3b30;
+            border-radius: 50%;
+            border: 1.5px solid white;
+        }
+        .notification-btn:hover { transform: scale(1.1); }
+
+        /* 모달 시스템 */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal {
+            width: 90%;
+            max-width: 420px;
+            height: 80vh;
+            background: white;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            animation: modalSlide 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .modal-body { padding: 25px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+        .modal-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+        .tab-btn {
+            flex: 1; padding: 10px; border: none; border-radius: 12px;
+            cursor: pointer; font-weight: 500; font-size: 0.85rem;
+            background: #f2f2f7; color: #666; transition: 0.2s;
+        }
+        .tab-btn.active { background: var(--primary-color); color: white; }
+
+        .form-pane { display: none; flex-direction: column; gap: 10px; flex: 1; }
+        .form-pane.active { display: flex; }
+
+        .guestbook-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding-right: 5px;
+        }
+        .guest-item {
+            background: #f9f9fb;
+            padding: 12px;
+            border-radius: 12px;
+            text-align: left;
+        }
+        .guest-name { font-weight: 500; font-size: 0.75rem; color: var(--primary-color); margin-bottom: 4px; }
+        .guest-text { font-size: 0.85rem; line-height: 1.4; font-weight: 300; }
+        .guest-date { font-size: 0.7rem; color: #aaa; margin-top: 6px; }
+
+        .input-box {
+            width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #eee;
+            background: #f9f9f9; outline: none; font-size: 0.9rem; resize: none;
+            font-family: inherit; font-weight: 300;
+        }
+        .send-btn {
+            background: var(--primary-color); color: white; border: none;
+            padding: 12px; border-radius: 12px; cursor: pointer; font-weight: 500;
+        }
+
+        /* 하단 정보 바 */
+        .bottom-bar {
+            position: fixed; bottom: 15px;
+            background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(10px); padding: 12px 25px; border-radius: 20px;
+            display: flex; flex-direction: column; gap: 4px; 
+            font-size: 0.85rem; font-weight: 400; color: #555;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes windowAppear {
+            from { opacity: 0; transform: translateY(20px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes modalSlide {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 480px) {
+            .main-window { width: 92%; }
+            .intro-text h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 창 형태의 로딩 화면 -->
+    <div id="loading-screen">
+        <div class="loading-window">
+            <div class="title-bar">
+                <div class="traffic-lights">
+                    <div class="light red"></div>
+                    <div class="light yellow"></div>
+                    <div class="light green"></div>
+                </div>
+            </div>
+            <div class="loading-content">
+                <span class="loading-char">랜딩 페이지로 달려가고 있어요!</span>
+                <p class="loading-text">/ᐠ - ˕-マ｡˚ᶻ 𝗓</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <!-- 알림 팝업 메시지 -->
+    <div id="notiPopup" class="noti-popup" onclick="openContact('form')">
+        <p class="noti-text">
+            익명님이 방명록을 남겼습니다 !<br>
+            우리도 남기러 가 볼까요꒰ঌ(っ⌯⥽⌯*)
+        </p>
+    </div>
+
+    <!-- 알림 버튼 -->
+    <div class="notification-btn" onclick="toggleNotiPopup()">
+        <i data-lucide="bell" size="20"></i>
+    </div>
+
+    <!-- 메인 윈도우 -->
+    <div class="main-window">
+        <div class="title-bar">
+            <div class="traffic-lights">
+                <div class="light red"></div>
+                <div class="light yellow"></div>
+                <div class="light green"></div>
+            </div>
+            <div class="title-bar-text">juha.today</div>
+        </div>
+
+        <div class="content">
+            <!-- 프로필 사진 파일명 확인완료 -->
+            <img src="image_c901c4.jpg" alt="최주하" class="profile-img">
+            
+            <div class="intro-text">
+                <h1>여기는 주하네 (^⦁⩊⦁⸝⸝^)</h1>
+            </div>
+
+            <div class="links-group">
+                <a href="https://chemiary.tistory.com/category/01.%20%ED%98%84%EB%8C%80%EC%A0%90%ED%94%84%EC%8A%A4%EC%BF%A8" target="_blank" class="link-card">
+                    <div class="link-info">
+                        <i data-lucide="award" class="link-icon"></i>
+                        <span>현대점프스쿨 장학생 일상</span>
+                    </div>
+                    <i data-lucide="external-link" size="16" style="opacity: 0.3;"></i>
+                </a>
+                <a href="https://chemiary.tistory.com/category/02.%20%EC%9C%A0%ED%95%99%20%EC%A4%80%EB%B9%84">
+                    <div class="link-info">
+                        <i data-lucide="plane" class="link-icon"></i>
+                        <span>유학 준비 일상</span>
+                    </div>
+                    <i data-lucide="external-link" size="16" style="opacity: 0.3;"></i>
+                </a>
+                <div class="link-card" style="cursor: pointer;" onclick="openContact('form')">
+                    <div class="link-info">
+                        <i data-lucide="message-square" class="link-icon"></i>
+                        <span>방명록</span>
+                    </div>
+                    <i data-lucide="chevron-right" size="18" style="opacity: 0.3;"></i>
+                </div>
+                <div class="link-card" style="cursor: pointer;" onclick="openContact('mail')">
+                    <div class="link-info">
+                        <i data-lucide="mail" class="link-icon"></i>
+                        <span>연락하기</span>
+                    </div>
+                    <i data-lucide="chevron-right" size="18" style="opacity: 0.3;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact/Guestbook 모달 -->
+    <div id="contactModal" class="modal-overlay" onclick="closeContact(event)">
+        <div class="modal" onclick="event.stopPropagation()">
+            <div class="title-bar">
+                <div class="traffic-lights">
+                    <div class="light red" onclick="closeContact(event)" style="cursor:pointer"></div>
+                    <div class="light yellow"></div>
+                    <div class="light green"></div>
+                </div>
+                <div class="title-bar-text">Guestbook & Contact</div>
+            </div>
+
+            <div class="modal-body">
+                <div class="modal-tabs">
+                    <button id="tab-form" class="tab-btn active" onclick="switchTab('form')">방명록</button>
+                    <button id="tab-mail" class="tab-btn" onclick="switchTab('mail')">연락하기</button>
+                </div>
+
+                <div id="pane-form" class="form-pane active">
+                    <div class="guestbook-list" id="guestbookList">
+                        <div class="guest-item" style="text-align:center; color:#999; font-size: 0.8rem;">불러오는 중...</div>
+                    </div>
+                    <textarea id="guest-msg" class="input-box" rows="2" placeholder="익명으로 자유롭게 남겨주세요!"></textarea>
+                    <button class="send-btn" id="sendMsgBtn">남기기</button>
+                </div>
+
+                <div id="pane-mail" class="form-pane">
+                    <div style="flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:20px;">
+                        <div style="background:#f2f2f7; padding:25px; border-radius:50%; color:var(--primary-color)">
+                            <i data-lucide="send" size="40"></i>
+                        </div>
+                        <p style="font-size: 0.85rem; color: #555;">아래 메일 혹은 인스타그램으로 연락주세요 ෆ </p>
+                        <a href="mailto:contact@juha.today" class="send-btn" style="width:50%; text-decoration: none; text-align:center;">contact@juha.today</a>
+                        <a href="https://www.instagram.com/loveyoutillthisplanetdies" class="send-btn" style="width:50%; text-decoration: none; text-align:center;">instagram</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 하단 상태 바 -->
+    <div class="bottom-bar" id="status-bar">
+        <span id="clock-display">지금은 00시 00분 🧭</span>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, Timestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let user = null;
+
+        const initAuth = async () => {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+        };
+
+        initAuth();
+
+        onAuthStateChanged(auth, (u) => {
+            user = u;
+            if (user) loadMessages();
+        });
+
+        const loadMessages = () => {
+            if (!user) return;
+            const messagesRef = collection(db, 'artifacts', appId, 'public', 'data', 'guestbook');
+            onSnapshot(messagesRef, (snapshot) => {
+                const listEl = document.getElementById('guestbookList');
+                listEl.innerHTML = '';
+                
+                const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                msgs.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+                if (msgs.length === 0) {
+                    listEl.innerHTML = '<div class="guest-item" style="text-align:center; color:#999; font-size: 0.8rem;">아직 남겨진 글이 없습니다.</div>';
+                    return;
+                }
+
+                msgs.forEach(msg => {
+                    const date = msg.createdAt ? new Date(msg.createdAt.seconds * 1000).toLocaleString('ko-KR') : '방금 전';
+                    const div = document.createElement('div');
+                    div.className = 'guest-item';
+                    div.innerHTML = `
+                        <div class="guest-name">Anonymous</div>
+                        <div class="guest-text">${msg.text}</div>
+                        <div class="guest-date" style="font-size: 0.65rem; color:#ccc;">${date}</div>
+                    `;
+                    listEl.appendChild(div);
+                });
+            }, (error) => {});
+        };
+
+        document.getElementById('sendMsgBtn').onclick = async () => {
+            const input = document.getElementById('guest-msg');
+            const text = input.value.trim();
+            if (!text || !user) return;
+
+            try {
+                const messagesRef = collection(db, 'artifacts', appId, 'public', 'data', 'guestbook');
+                await addDoc(messagesRef, {
+                    text: text,
+                    createdAt: Timestamp.now(),
+                    uid: user.uid
+                });
+                input.value = '';
+                input.blur();
+            } catch (e) {}
+        };
+    </script>
+
+    <script>
+        lucide.createIcons();
+
+        // 로딩 화면 제어
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const loader = document.getElementById('loading-screen');
+                loader.style.opacity = '0';
+                setTimeout(() => {
+                    loader.style.display = 'none';
+                }, 800);
+            }, 2500);
+        });
+
+        function toggleNotiPopup() {
+            const popup = document.getElementById('notiPopup');
+            popup.classList.toggle('active');
+        }
+
+        function openContact(tab = 'form') { 
+            document.getElementById('notiPopup').classList.remove('active');
+            document.getElementById('contactModal').style.display = 'flex'; 
+            switchTab(tab);
+        }
+
+        function closeContact(e) { document.getElementById('contactModal').style.display = 'none'; }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.form-pane').forEach(p => p.classList.remove('active'));
+            document.getElementById(`tab-${tab}`).classList.add('active');
+            document.getElementById(`pane-${tab}`).classList.add('active');
+            lucide.createIcons();
+        }
+
+        function updateStatus() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('clock-display').textContent = `지금은 ${hours}시 ${minutes}분 🧭`;
+        }
+        setInterval(updateStatus, 1000);
+        updateStatus();
+    </script>
+</body>
+</html>
